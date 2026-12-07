@@ -1,11 +1,39 @@
-{{-- GTM + GA4, production only. Placed as high in <head> as possible. --}}
+{{-- GTM + GA4, production only.
+     The data layer and the page-load timestamp are set up immediately, so nothing is lost, but the
+     two scripts (~150 KB of JS) are fetched only on the first interaction, or shortly after the page
+     has finished loading, so they never compete with the first screen for the network or CPU. --}}
 @php($google = config('services.google'))
-@php($track = app()->isProduction())
-@if ($track && $google['gtm'])
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',@json($google['gtm']));</script>
+@if (app()->isProduction() && ($google['gtm'] || $google['ga4']))
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        @if ($google['gtm'])
+            dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        @endif
+        @if ($google['ga4'])
+            gtag('js', new Date());
+            gtag('config', @json($google['ga4']));
+        @endif
+        (function () {
+            var urls = [
+                @if ($google['gtm']) 'https://www.googletagmanager.com/gtm.js?id=' + @json($google['gtm']), @endif
+                @if ($google['ga4']) 'https://www.googletagmanager.com/gtag/js?id=' + @json($google['ga4']), @endif
+            ];
+            var events = ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'scroll', 'wheel'];
+            var done = false;
+            function load() {
+                if (done) return;
+                done = true;
+                events.forEach(function (e) { removeEventListener(e, load, true); });
+                urls.forEach(function (src) {
+                    var s = document.createElement('script');
+                    s.async = true;
+                    s.src = src;
+                    document.head.appendChild(s);
+                });
+            }
+            events.forEach(function (e) { addEventListener(e, load, { capture: true, passive: true, once: true }); });
+            addEventListener('load', function () { setTimeout(load, 6000); });
+        })();
+    </script>
 @endif
-@if ($track && $google['ga4'])
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ $google['ga4'] }}"></script>
-    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',@json($google['ga4']));</script>
-@endif
-

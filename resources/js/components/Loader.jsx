@@ -1,26 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { lockScroll } from '../lib/scroll';
-import { HERO_IMAGE_MASK } from './HeroCharacter';
 
 const KEY = 'sm:intro-seen';
-const IMG = '/images/hero/dev-1.webp';
 const EASE = 'cubic-bezier(.16,1,.3,1)';
 const CURTAIN = 'cubic-bezier(.76,0,.24,1)';
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789</>_#*';
 
-// Where the headphone LEDs and lens glints sit on dev-1.webp, as % of the square frame.
-const LEDS = [[31.3, 36.1], [68.4, 44.4]];
-const GLINTS = [[47.2, 29.4, 4.4], [58.4, 32.1, 5.6]];
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fade = (els, duration = 300) => els.forEach((el) => el?.animate([{ opacity: 1 }, { opacity: 0 }], { duration, fill: 'forwards' }));
 
-/** Once per session, and never for reduced motion. */
+/**
+ * Once per session, and never for reduced motion. Decided by the inline script in app.blade.php
+ * before first paint (it sets html[data-intro]), so the server-rendered first frame and this agree.
+ */
 export function shouldPlayIntro() {
-    try {
-        if (sessionStorage.getItem(KEY) === '1') return false;
-    } catch {}
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return 'intro' in document.documentElement.dataset;
 }
 
 function decode(el, text, duration, alive) {
@@ -52,20 +46,21 @@ async function type(el, text, cps, alive) {
 /**
  * "Lens" boot: the Shades Dev powers on (headphone LEDs, lens glints, a scan line), the name
  * decodes, then he glides into his spot in the hero while the page builds around him.
+ *
+ * Renders nothing itself: the markup (resources/views/partials/boot.blade.php) arrives with the
+ * HTML so its first frame paints before this bundle loads. This drives it, then removes it.
  */
 export default function Loader({ play, name, role, onReveal }) {
-    const [mounted, setMounted] = useState(play);
-    const root = useRef(null);
-    const skipRef = useRef(() => {});
-
     useEffect(() => {
-        if (!play) {
+        const r = document.getElementById('boot');
+        if (!play || !r) {
+            r?.remove();
             onReveal();
             return;
         }
 
+        window.__introStarted = true; // stops the failsafe in app.blade.php
         const html = document.documentElement;
-        const r = root.current;
         const q = (s) => r.querySelector(s);
         const qa = (s) => [...r.querySelectorAll(s)];
         let dead = false;
@@ -86,17 +81,19 @@ export default function Loader({ play, name, role, onReveal }) {
             try {
                 sessionStorage.setItem(KEY, '1');
             } catch {}
-            setMounted(false);
+            r.remove();
         };
         const skip = async () => {
             if (dead) return;
             dead = true;
+            r.inert = true;
             reveal();
             delete html.dataset.boot;
             await r.animate([{ opacity: getComputedStyle(r).opacity }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.catch(() => {});
             finish();
         };
-        skipRef.current = skip;
+        const skipButton = q('[data-skip]');
+        skipButton.addEventListener('click', skip);
         const onKey = (e) => {
             if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Tab') return;
             skip();
@@ -126,15 +123,18 @@ export default function Loader({ play, name, role, onReveal }) {
             st.textContent = 'scanning';
             const scanEase = 'cubic-bezier(.65,0,.35,1)';
             img.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 650, easing: scanEase, fill: 'forwards' });
+            // Moved with transform, not `top`, so the sweep is composited instead of re-laid out every frame.
+            const h = fig.offsetHeight;
             q('[data-scan]').animate(
-                [{ top: '0%', opacity: 1 }, { top: '96%', opacity: 1, offset: 0.92 }, { top: '100%', opacity: 0 }],
+                [{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${h * 0.96}px)`, opacity: 1, offset: 0.92 }, { transform: `translateY(${h}px)`, opacity: 0 }],
                 { duration: 650, easing: scanEase, fill: 'forwards' },
             );
             leds.concat(glints).forEach((g) => g.animate([{ opacity: 1 }, { opacity: 0.35 }], { duration: 450, delay: 400, fill: 'forwards' }));
 
             await sleep(700);
             if (!alive()) return;
-            q('[data-shine] i').animate([{ left: '-40%' }, { left: '130%' }], { duration: 750, easing: 'cubic-bezier(.6,0,.3,1)' });
+            // The highlight is 22% of the lens wide and starts at -40%; 773% of its own width carries it to 130%. Transform, so no layout.
+            q('[data-shine] i').animate([{ transform: 'translateX(0) skewX(-24deg)' }, { transform: 'translateX(773%) skewX(-24deg)' }], { duration: 750, easing: 'cubic-bezier(.6,0,.3,1)' });
             st.innerHTML = '<span class="text-acid">code mode on</span>';
             type(q('[data-role]'), role, 40, alive);
             await decode(q('[data-name]'), name.toUpperCase(), 850, alive);
@@ -143,6 +143,7 @@ export default function Loader({ play, name, role, onReveal }) {
             if (!alive()) return;
 
             // Hand-off: fly into the hero figure's exact box. If it's off screen (small phones), just fade.
+            r.inert = true; // on its way out: no longer focusable or clickable, and out of the accessibility tree
             fade([q('[data-txt]'), q('[data-hud]'), q('[data-skip]')]);
             fade(leds.concat(glints));
             const target = document.querySelector('[data-hero-figure]')?.getBoundingClientRect();
@@ -174,58 +175,10 @@ export default function Loader({ play, name, role, onReveal }) {
         return () => {
             dead = true;
             window.removeEventListener('keydown', onKey);
+            skipButton.removeEventListener('click', skip);
         };
     }, []);
 
-    if (!mounted) return null;
 
-    return (
-        <div ref={root} className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-ink" role="status" aria-label={`Loading ${name}'s portfolio`}>
-            <div data-hud className="eyebrow pointer-events-none absolute inset-5 grid grid-cols-2 content-between gap-3 md:inset-10">
-                <span>Operator</span>
-                <span className="text-right">{window.location.host}</span>
-                <span>22.57°N 88.36°E · Kolkata</span>
-                <span className="text-right">
-                    Status <b data-status className="font-normal text-fg">standby</b>
-                </span>
-            </div>
-
-            <div className="flex flex-col items-center" aria-hidden>
-                <div data-fig className="boot-fig relative will-change-transform">
-                    <img
-                        data-img
-                        src={IMG}
-                        alt=""
-                        width={932}
-                        height={936}
-                        className="absolute inset-0 h-full w-full object-contain"
-                        style={{ ...HERO_IMAGE_MASK, clipPath: 'inset(0 0 100% 0)' }}
-                    />
-                    {LEDS.map(([x, y]) => (
-                        <i key={x} data-led className="boot-led" style={{ left: `${x}%`, top: `${y}%` }} />
-                    ))}
-                    {GLINTS.map(([x, y, w]) => (
-                        <i key={x} data-glint className="boot-glint" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />
-                    ))}
-                    <div data-scan className="boot-scan" />
-                    <div data-shine className="boot-shine">
-                        <i />
-                    </div>
-                </div>
-                <div data-txt className="relative -mt-[clamp(16px,3vh,40px)] text-center">
-                    <div data-name className="display min-h-[1em] whitespace-pre text-[clamp(2rem,min(7vw,9vh),5rem)]" />
-                    <div data-role className="boot-role eyebrow mt-3.5 min-h-[1.4em]" />
-                </div>
-            </div>
-
-            <button
-                type="button"
-                data-skip
-                onClick={() => skipRef.current()}
-                className="eyebrow absolute bottom-16 left-1/2 -translate-x-1/2 transition-colors hover:text-fg md:bottom-10"
-            >
-                Skip intro
-            </button>
-        </div>
-    );
+    return null;
 }

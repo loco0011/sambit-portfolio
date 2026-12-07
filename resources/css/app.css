@@ -25,7 +25,7 @@
     --color-panel: #101015;
     --color-fg: #ededef;
     --color-mute: #8b8b95;
-    --color-dim: #55555e;
+    --color-dim: #7e7e88; /* 4.5:1 on every dark surface */
     --color-line: rgb(255 255 255 / 0.08);
     --color-line-2: rgb(255 255 255 / 0.14);
     --color-acid: #d4ff4f;
@@ -63,7 +63,7 @@
     --color-panel: #ffffff;
     --color-fg: #111a0c;
     --color-mute: #4f5a47;
-    --color-dim: #879180;
+    --color-dim: #66705f; /* 4.5:1 on the light page */
     --color-line: rgb(38 66 12 / 0.1);
     --color-line-2: rgb(38 66 12 / 0.18);
     --color-acid: #3d7000;
@@ -188,8 +188,9 @@
         pointer-events: none;
         z-index: 60;
         opacity: 0.05;
-        background-size: 160px 160px;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        /* A pre-rendered noise tile: an SVG feTurbulence filter here was re-rasterised across the whole screen */
+        background-size: 128px 128px;
+        background-image: url('/images/grain.png');
     }
 
     /* Light theme surfaces: elevation instead of tone */
@@ -262,7 +263,19 @@
         pointer-events: none;
     }
 
-    /* Boot intro ("Lens"): the Shades Dev powers on, then flies into the hero figure */
+    /* Boot intro ("Lens"): the Shades Dev powers on, then flies into the hero figure.
+       The markup is in the HTML (partials/boot.blade.php); it shows only when the head script
+       decided the intro plays. */
+    .boot { display: none; }
+    html[data-intro] .boot { display: grid; }
+    /* Standby: a faint silhouette until the scan lights him up */
+    .boot-dim { opacity: 0.14; }
+    /* Same soft edges as the hero figure (HERO_IMAGE_MASK in HeroCharacter.jsx) */
+    .hero-mask {
+        mask-image: linear-gradient(to bottom, #000 82%, transparent 99%), linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+        mask-composite: intersect;
+        -webkit-mask-composite: source-in;
+    }
     .boot-fig {
         --s: min(52vh, 74vw, 500px);
         width: var(--s);
@@ -327,6 +340,14 @@
 }
 
 .marquee-track { will-change: transform; }
+
+/* Sections below the fold: the browser skips their layout and paint until they near the screen.
+   `auto` makes it remember each section's real height once it has been seen, so the page
+   doesn't jump when scrolling back up. */
+.cv {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+}
 
 @keyframes marquee {
     to { transform: translateX(-50%); }

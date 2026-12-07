@@ -13,6 +13,24 @@
     @include('partials.theme-head')
     {{-- With JS on, the app replaces the crawlable copy in #root; hide it until then so it never flashes --}}
     <script>document.documentElement.classList.add('js')</script>
+    {{-- Boot intro: first visit of the session, no reduced-motion preference. Decided before first paint so the
+         intro's first frame (partials/boot) shows straight from the HTML; data-boot hides the hero figure he lands in. --}}
+    <script>
+        (function () {
+            var seen = false;
+            try { seen = sessionStorage.getItem('sm:intro-seen') === '1'; } catch (e) {}
+            if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.documentElement.dataset.intro = '';
+                document.documentElement.dataset.boot = 'on';
+                // Failsafe: if the app bundle never arrives, don't leave the intro covering the page.
+                setTimeout(function () {
+                    if (window.__introStarted) return;
+                    delete document.documentElement.dataset.intro;
+                    delete document.documentElement.dataset.boot;
+                }, 8000);
+            }
+        })();
+    </script>
     <style>.js #root > .static-copy { display: none }</style>
 
     @include('partials.google-head')
@@ -69,6 +87,7 @@
 </head>
 <body class="bg-ink text-fg antialiased">
     @include('partials.google-body')
+    @include('partials.boot', ['name' => $p['name']])
 
     <div id="root">
         {{-- The full portfolio as plain HTML for crawlers, link previews and no-JS visitors. React replaces it on load. --}}
