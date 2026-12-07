@@ -51,7 +51,8 @@ class PortfolioController extends Controller
                     'givenName' => $given,
                     'familyName' => $family,
                     'url' => $home,
-                    'image' => asset('og-image.png'),
+                    // A real photo, not the share card: it is what search engines show beside the name.
+                    'image' => ['@type' => 'ImageObject', 'url' => asset('images/sambit.jpg'), 'width' => 760, 'height' => 950],
                     'description' => $p['headline'],
                     'jobTitle' => $p['role'],
                     'email' => 'mailto:'.$p['email'],

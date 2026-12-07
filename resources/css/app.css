@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+/* Fonts are self-hosted (served from this domain, cached for a year) instead of Google Fonts:
+   no render-blocking third-party stylesheet and no extra DNS/TLS handshakes. */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
 @source '../**/*.blade.php';
 @source '../**/*.{js,jsx}';
 
@@ -10,9 +16,9 @@
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
 
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --font-serif: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
     --color-ink: #07070a;
     --color-ink-2: #0c0c10;

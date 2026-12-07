@@ -32,13 +32,23 @@ export default function HeroCharacter({ ready, handoff = false }) {
         return () => clearTimeout(t);
     }, [ready, reduced, hovered, index]);
 
-    // Warm the cache so the first cycle doesn't flash.
+    // Warm the cache so the first cycle doesn't flash. Wait until the intro has handed off and the
+    // browser is idle, so these ~300 KB of later poses never compete with the first screen's assets.
     useEffect(() => {
-        POSES.slice(1).forEach(({ src }) => {
-            const img = new Image();
-            img.src = src;
-        });
-    }, []);
+        if (!ready) return;
+        const warm = () =>
+            POSES.slice(1).forEach(({ src }) => {
+                const img = new Image();
+                img.decoding = 'async';
+                img.src = src;
+            });
+        if ('requestIdleCallback' in window) {
+            const id = requestIdleCallback(warm, { timeout: 2500 });
+            return () => cancelIdleCallback(id);
+        }
+        const id = setTimeout(warm, 1200);
+        return () => clearTimeout(id);
+    }, [ready]);
 
     // Tilt toward the cursor.
     useEffect(() => {
@@ -88,6 +98,7 @@ export default function HeroCharacter({ ready, handoff = false }) {
                                 height={936}
                                 draggable={false}
                                 decoding="async"
+                                fetchPriority={index === 0 ? 'high' : 'auto'}
                                 className="absolute inset-0 h-full w-full select-none object-contain will-change-[opacity,transform,filter]"
                                 style={HERO_IMAGE_MASK}
                                 // Soft blur-dissolve in place: no vertical travel, so the figure never jumps.
