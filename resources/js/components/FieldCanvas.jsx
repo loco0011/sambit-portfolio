@@ -13,8 +13,10 @@ const buckets = (rgb, max) => Array.from({ length: BUCKETS }, (_, i) => rgba(rgb
  * alpha (no CSS mask), invisible dots are skipped, and the loop pauses
  * when the hero is off-screen or the tab is hidden.
  */
-export default function FieldCanvas({ className = '' }) {
+export default function FieldCanvas({ className = '', active = true }) {
     const ref = useRef(null);
+    const activeRef = useRef(active);
+    const startRef = useRef(() => {});
 
     useEffect(() => {
         const canvas = ref.current;
@@ -105,12 +107,12 @@ export default function FieldCanvas({ className = '' }) {
                 ctx.fill(lit[b]);
             }
 
-            if (!reduce && visible) frame = requestAnimationFrame(draw);
+            if (!reduce && visible && activeRef.current) frame = requestAnimationFrame(draw);
         }
 
         const start = () => {
             cancelAnimationFrame(frame);
-            if (visible && !document.hidden) frame = requestAnimationFrame(draw);
+            if (visible && !document.hidden && activeRef.current) frame = requestAnimationFrame(draw);
         };
 
         const onMove = (e) => {
@@ -140,6 +142,7 @@ export default function FieldCanvas({ className = '' }) {
         resize();
         start();
         io.observe(canvas);
+        startRef.current = start;
         const offTheme = onThemeChange(() => {
             paint();
             start();
@@ -162,6 +165,12 @@ export default function FieldCanvas({ className = '' }) {
             document.removeEventListener('pointerleave', onLeave);
         };
     }, []);
+
+    // Held still while the boot intro covers the hero, so it doesn't spend every frame drawing under it.
+    useEffect(() => {
+        activeRef.current = active;
+        startRef.current();
+    }, [active]);
 
     return <canvas ref={ref} className={`h-full w-full ${className}`} aria-hidden />;
 }

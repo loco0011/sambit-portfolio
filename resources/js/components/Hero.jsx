@@ -107,7 +107,7 @@ export default function Hero({ profile, ready, handoff = false }) {
     return (
         <section ref={ref} className="relative flex min-h-[100svh] flex-col overflow-hidden pt-24 sm:pt-28">
             <div className="absolute inset-0">
-                <FieldCanvas />
+                <FieldCanvas active={ready} />
             </div>
             <div className="glow absolute -right-60 -top-60 h-[900px] w-[900px]" />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-ink" />

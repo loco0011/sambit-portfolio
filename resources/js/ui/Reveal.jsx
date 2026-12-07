@@ -8,7 +8,9 @@ export function SplitWords({ text, className = '', delay = 0, stagger = 0.05, as
     const trigger = inView ? { whileInView: 'show', viewport: { once: true, margin: '-10% 0px' } } : { animate: 'show' };
 
     return (
-        <Tag className={className} aria-label={text}>
+        <Tag className={className}>
+            {/* aria-label isn't allowed on a plain span, so screen readers get the words as hidden text */}
+            <span className="sr-only">{text}</span>
             <motion.span initial="hide" {...trigger} transition={{ staggerChildren: stagger, delayChildren: delay }} aria-hidden>
                 {words.map((w, i) => (
                     <span key={i} className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em] align-top">

@@ -13,6 +13,24 @@
     @include('partials.theme-head')
     {{-- With JS on, the app replaces the crawlable copy in #root; hide it until then so it never flashes --}}
     <script>document.documentElement.classList.add('js')</script>
+    {{-- Boot intro: first visit of the session, no reduced-motion preference. Decided before first paint so the
+         intro's first frame (partials/boot) shows straight from the HTML; data-boot hides the hero figure he lands in. --}}
+    <script>
+        (function () {
+            var seen = false;
+            try { seen = sessionStorage.getItem('sm:intro-seen') === '1'; } catch (e) {}
+            if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.documentElement.dataset.intro = '';
+                document.documentElement.dataset.boot = 'on';
+                // Failsafe: if the app bundle never arrives, don't leave the intro covering the page.
+                setTimeout(function () {
+                    if (window.__introStarted) return;
+                    delete document.documentElement.dataset.intro;
+                    delete document.documentElement.dataset.boot;
+                }, 8000);
+            }
+        })();
+    </script>
     <style>.js #root > .static-copy { display: none }</style>
 
     @include('partials.google-head')
@@ -26,6 +44,7 @@
     @endif
     <link rel="canonical" href="{{ url('/') }}">
     <link rel="sitemap" type="application/xml" href="{{ url('sitemap.xml') }}">
+    <link rel="alternate" type="text/markdown" href="{{ url('llms.txt') }}" title="LLM-friendly summary">
 
     <meta property="og:type" content="profile">
     <meta property="og:site_name" content="{{ $p['name'] }}">
@@ -51,19 +70,24 @@
     <link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <script type="application/ld+json">
         {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
     </script>
+
+    {{-- The hero character is the largest thing on the first screen: start fetching it with the HTML, not after the JS boots --}}
+    <link rel="preload" as="image" href="/images/hero/dev-1.webp" type="image/webp" fetchpriority="high">
+    {{-- Body font: fetch it now instead of after the CSS is parsed, so text never swaps late --}}
+    @production
+        <link rel="preload" as="font" type="font/woff2" href="{{ Vite::asset('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') }}" crossorigin>
+    @endproduction
 
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/main.jsx'])
 </head>
 <body class="bg-ink text-fg antialiased">
     @include('partials.google-body')
+    @include('partials.boot', ['name' => $p['name']])
 
     <div id="root">
         {{-- The full portfolio as plain HTML for crawlers, link previews and no-JS visitors. React replaces it on load. --}}

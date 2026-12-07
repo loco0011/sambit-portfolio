@@ -13,7 +13,7 @@ export const SECTIONS = [
     { id: 'contact', label: 'Contact' },
 ];
 
-export default function Nav({ profile, onPalette }) {
+export default function Nav({ profile, onPalette, sectionsReady = true }) {
     const [hidden, setHidden] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const [active, setActive] = useState(null);
@@ -37,7 +37,7 @@ export default function Nav({ profile, onPalette }) {
             el && io.observe(el);
         });
         return () => io.disconnect();
-    }, []);
+    }, [sectionsReady]); // sections below the fold mount after the nav, so observe them once they exist
 
     return (
         <motion.header
@@ -105,11 +105,11 @@ export default function Nav({ profile, onPalette }) {
                     <button
                         onClick={onPalette}
                         className="glass flex items-center gap-2 rounded-full border hairline bg-ink/55 px-3 py-1.5 text-[12px] text-mute transition-colors hover:border-line-2 hover:text-fg"
-                        aria-label="Open command menu"
+                        aria-haspopup="dialog"
                     >
                         <span className="lg:hidden">Menu</span>
                         <span className="hidden lg:inline">Quick actions</span>
-                        <kbd className="hidden items-center gap-[3px] rounded-md border hairline px-1.5 py-0.5 font-mono text-[10px] leading-none md:inline-flex">
+                        <kbd aria-hidden className="hidden items-center gap-[3px] rounded-md border hairline px-1.5 py-0.5 font-mono text-[10px] leading-none md:inline-flex">
                             <span>{MOD}</span>
                             <span>K</span>
                         </kbd>

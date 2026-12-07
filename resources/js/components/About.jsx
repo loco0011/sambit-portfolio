@@ -4,7 +4,8 @@ import Counter from '../ui/Counter';
 import { FadeUp } from '../ui/Reveal';
 
 function Word({ children, progress, range }) {
-    const opacity = useTransform(progress, range, [0.12, 1]);
+    // Unread words start at half strength, never fainter, so they still pass 4.5:1 contrast.
+    const opacity = useTransform(progress, range, [0.5, 1]);
     return (
         <motion.span style={{ opacity }} className="inline-block">
             {children}&nbsp;
