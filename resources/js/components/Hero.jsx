@@ -9,7 +9,8 @@ import { scrollTo } from '../lib/scroll';
 
 const LINES = [
     [{ t: 'From' }, { t: 'idea' }, { t: 'to' }],
-    [{ t: 'shipped', serif: true }, { t: 'product,' }],
+    // On phones Inter never fits "shipped product," on one line, so break it up front (the fallback font fits it, and the late wrap shifted the page)
+    [{ t: 'shipped', serif: true, phoneBreak: true }, { t: 'product,' }],
     [{ t: 'every', muted: true }, { t: 'layer.', muted: true }],
 ];
 
@@ -148,7 +149,7 @@ export default function Hero({ profile, ready, handoff = false }) {
                         {LINES.map((line, li) => (
                             <span key={li} className="flex flex-wrap gap-x-[0.24em]">
                                 {line.map((w) => (
-                                    <span key={w.t} className="inline-block overflow-hidden pb-[0.1em] -mb-[0.1em] align-top">
+                                    <span key={w.t} className={`inline-block overflow-hidden pb-[0.1em] -mb-[0.1em] align-top ${w.phoneBreak ? 'max-sm:basis-full' : ''}`}>
                                         <motion.span
                                             className={`inline-block ${w.serif ? 'serif-i pr-[0.06em] text-acid' : ''} ${w.muted ? 'text-dim' : ''}`}
                                             variants={{

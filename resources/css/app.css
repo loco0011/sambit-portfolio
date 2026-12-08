@@ -442,3 +442,102 @@
 @media (prefers-reduced-motion: reduce) {
     .recruiter-cta::before { animation: none; background: color-mix(in srgb, var(--color-acid) 45%, transparent); }
 }
+
+/* Theme switch: a lamp pull-cord hanging from the top edge (motion lives in ThemeToggle.jsx) */
+.pull-cord {
+    --bead: color-mix(in srgb, var(--color-fg) 55%, transparent);
+    position: fixed;
+    top: 0;
+    right: clamp(6px, 1.4vw, 22px);
+    z-index: 70;
+    width: 24px;
+    height: 0;
+    pointer-events: none;
+}
+.pull-cord__mount {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 16px;
+    height: 6px;
+    translate: -50% 0;
+    border: 1px solid var(--color-line-2);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    background: var(--color-panel);
+    box-shadow: 0 2px 6px -2px var(--shadow);
+}
+.pull-cord__swing {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+}
+.pull-cord__chain {
+    position: absolute;
+    top: 0;
+    left: -2px;
+    width: 4px;
+    background: radial-gradient(circle, var(--bead) 1.35px, transparent 1.75px) center top / 4px 4.5px repeat-y;
+}
+.pull-cord__knob {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    justify-items: center;
+    width: 30px;
+    padding: 0 0 8px;
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+    border-radius: 999px;
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+}
+.pull-cord__knob:active { cursor: grabbing; }
+.pull-cord__knob:focus-visible { outline: none; }
+.pull-cord__knob:focus-visible .pull-cord__bob { outline: 2px solid var(--color-acid); outline-offset: 3px; }
+.pull-cord__ring {
+    width: 7px;
+    height: 7px;
+    margin-top: -2px;
+    border: 1.5px solid var(--bead);
+    border-radius: 50%;
+}
+/* Glow-in-the-dark pull in dark mode; a forest-green handle with a lime band in light */
+.pull-cord__bob {
+    width: 14px;
+    height: 26px;
+    margin-top: -1px;
+    border-radius: 7px 7px 8px 8px / 9px 9px 12px 12px;
+    background:
+        radial-gradient(circle at 35% 26%, rgb(255 255 255 / 0.6), transparent 42%),
+        linear-gradient(180deg, transparent 62%, rgb(0 0 0 / 0.18) 62% 70%, transparent 70%),
+        var(--color-lime);
+    box-shadow:
+        inset 0 -3px 5px rgb(0 0 0 / 0.22),
+        0 0 14px color-mix(in srgb, var(--color-lime) 45%, transparent),
+        0 4px 10px -3px var(--shadow);
+    transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo);
+}
+.pull-cord__knob:hover .pull-cord__bob { transform: scale(1.08); }
+.pull-cord__knob[data-armed] .pull-cord__bob {
+    transform: scale(1.15);
+    box-shadow:
+        inset 0 -3px 5px rgb(0 0 0 / 0.22),
+        0 0 24px color-mix(in srgb, var(--color-lime) 75%, transparent),
+        0 4px 10px -3px var(--shadow);
+}
+:root[data-theme='light'] .pull-cord__bob {
+    background:
+        radial-gradient(circle at 35% 26%, rgb(255 255 255 / 0.35), transparent 42%),
+        linear-gradient(180deg, transparent 60%, var(--color-lime) 60% 70%, transparent 70%),
+        var(--color-forest);
+    box-shadow: inset 0 -3px 5px rgb(0 0 0 / 0.3), 0 4px 10px -3px var(--shadow);
+}
+:root[data-theme='light'] .pull-cord__knob[data-armed] .pull-cord__bob {
+    box-shadow: inset 0 -3px 5px rgb(0 0 0 / 0.3), 0 0 0 4px color-mix(in srgb, var(--color-lime) 60%, transparent), 0 4px 10px -3px var(--shadow);
+}
